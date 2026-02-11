@@ -322,6 +322,16 @@ async def handle_list_tools() -> list[types.Tool]:
             },
         ),
         types.Tool(
+            name="get-current-builds-in-progress",
+            description="Get information about the current builds in progress on all Jenkins nodes/agents",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                },
+                "required": [],
+            },
+        ),
+        types.Tool(
             name="get-node-info",
             description="Get information about a specific Jenkins node/agent",
             inputSchema={
@@ -407,7 +417,22 @@ async def handle_call_tool(
                     text=f"Failed to stop build #{build_number} for job '{job_name}': {str(e)}"
                 )
             ]
-    
+    elif name == "get-current-builds-in-progress":
+        try:
+            builds_in_progress = jenkins_client.get_current_builds_in_progress()
+            return [
+                types.TextContent(
+                    type="text",
+                    text=f"Current builds in progress on Jenkins nodes/agents:\n\n{json.dumps(builds_in_progress, indent=2)}"
+                )
+            ]
+        except Exception as e:
+            return [
+                types.TextContent(
+                    type="text",
+                    text=f"Failed to get current builds in progress: {str(e)}"
+                )
+            ]
     elif name == "get-job-details":
         job_name = arguments.get("job_name")
         

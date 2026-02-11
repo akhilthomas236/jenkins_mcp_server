@@ -142,7 +142,25 @@ class JenkinsClient:
         except Exception as e:
             print(f"Error getting queue info: {str(e)}")
             return []
-    
+
+    def get_current_builds_in_progress(self) -> List[Dict[str, Any]]:
+        """Get Build Executor Status, that reports which build is in progress in which agent executor."""
+        try:
+            response = requests.get(f"{self.base_url}/computer/api/json?depth=2&tree=computer[displayName,assignedLabels,executors[likelyStuck,currentExecutable[displayName,fullDisplayName,url]]]",
+                                 auth=self.auth,
+                                 verify=False, timeout=30)
+            response.raise_for_status()
+            result_json = response.json().get('computer', [])
+            # Omit central node
+            results_list = []
+            for executor in result_json:
+                if executor.get('displayName') == 'Built-In Node':
+                    result_json.remove(executor)
+            return result_json
+        except Exception as e:
+            print(f"Error getting queue info: {str(e)}")
+            return []
+
     def get_node_info(self, node_name: str) -> Dict[str, Any]:
         """Get information about a specific node."""
         try:
